@@ -1,0 +1,5 @@
+ID,Module,Length_mm,Width_mm,Height_mm,UnitPrice_CNY,Qty,Subtotal_CNY
+"N01","UART RX 引脚 (PA3)",2.5,0.5,0.2,0.05,1,0.05
+"N02","USART2 中断处理函数",10,10,1.4,14.50,1,14.50
+"N03","无锁环形队列",0,0,0,0.00,1,0.00
+"N04","主循环帧解析器",0,0,0,0.00,1,0.00
