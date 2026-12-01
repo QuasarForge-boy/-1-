@@ -1,0 +1,197 @@
+{
+  "profile_id": "embedded_v2",
+  "notebook_id": "nb_stm32_uart_lab",
+  "commit_id": "cmt_6c6d0c0032",
+  "graph": {
+    "nodes": [
+      {
+        "x": 60,
+        "unit_price": 0.05,
+        "id": "N01",
+        "qty": 1,
+        "desc": "接收来自上位机或传感器的异步串口信号",
+        "dim_mm": [
+          2.5,
+          0.5,
+          0.2
+        ],
+        "code": "HW-PIN",
+        "lineRange": [
+          1,
+          5
+        ],
+        "title": "UART RX 引脚 (PA3)",
+        "y": 140,
+        "status": "ok",
+        "meta": "115200 8N1"
+      },
+      {
+        "x": 240,
+        "unit_price": 14.5,
+        "id": "N02",
+        "qty": 1,
+        "desc": "硬件触发 RXNE 中断并极速入队防丢包",
+        "dim_mm": [
+          10,
+          10,
+          1.4
+        ],
+        "code": "MCU-ISR",
+        "lineRange": [
+          6,
+          16
+        ],
+        "title": "USART2 中断处理函数",
+        "y": 140,
+        "status": "ok",
+        "meta": "IRQ#38 Priority:1"
+      },
+      {
+        "x": 420,
+        "unit_price": 0,
+        "id": "N03",
+        "qty": 1,
+        "desc": "单写单读内存环形缓冲，隔离中断与主线程",
+        "dim_mm": [
+          0,
+          0,
+          0
+        ],
+        "code": "SW-BUF",
+        "lineRange": [
+          4,
+          5
+        ],
+        "title": "无锁环形队列",
+        "y": 140,
+        "status": "ok",
+        "meta": "Size: 128B RAM"
+      },
+      {
+        "x": 600,
+        "unit_price": 0,
+        "id": "N04",
+        "qty": 1,
+        "desc": "状态机解析数据帧，校验并分发执行",
+        "dim_mm": [
+          0,
+          0,
+          0
+        ],
+        "code": "SW-TASK",
+        "lineRange": [
+          17,
+          23
+        ],
+        "title": "主循环帧解析器",
+        "y": 140,
+        "status": "ok",
+        "meta": "Polling FSM"
+      }
+    ],
+    "edges": [
+      {
+        "label": "RXNE中断",
+        "to": "N02",
+        "fault": false,
+        "from": "N01"
+      },
+      {
+        "label": "Push",
+        "to": "N03",
+        "fault": false,
+        "from": "N02"
+      },
+      {
+        "label": "Pop",
+        "to": "N04",
+        "fault": false,
+        "from": "N03"
+      }
+    ],
+    "simulation_steps": [
+      "N01",
+      "N02",
+      "N03",
+      "N04"
+    ]
+  },
+  "code_filename": "uart_isr_pipeline.c",
+  "code_lines": [
+    "#include \"stm32f4xx_hal.h\"",
+    "#define RX_BUF_SIZE 128",
+    "volatile uint8_t rx_byte;",
+    "uint8_t ring_buffer[RX_BUF_SIZE];",
+    "volatile uint16_t head = 0, tail = 0;",
+    "void USART2_IRQHandler(void) {",
+    "    if (__HAL_UART_GET_FLAG(&huart2, UART_FLAG_RXNE)) {",
+    "        rx_byte = (uint8_t)(USART2->DR & 0xFF);",
+    "        uint16_t next = (head + 1) % RX_BUF_SIZE;",
+    "        if (next != tail) {",
+    "            ring_buffer[head] = rx_byte;",
+    "            head = next;",
+    "        }",
+    "        __HAL_UART_CLEAR_PEFLAG(&huart2);",
+    "    }",
+    "}",
+    "void Process_Frame(void) {",
+    "    while (tail != head) {",
+    "        uint8_t data = ring_buffer[tail];",
+    "        tail = (tail + 1) % RX_BUF_SIZE;",
+    "        Parse_Protocol_Byte(data);",
+    "    }",
+    "}"
+  ],
+  "diagnostics": [
+    {
+      "node_id": "N04",
+      "line": 17,
+      "code": "RULE_MISSING_TIMEOUT",
+      "severity": "WARN",
+      "message": "节点 N04（主循环帧解析器）涉及串口/协议帧解析，但代码未检测到 timeout 或 watchdog 保护，建议增加状态机超时复位以防止半帧噪声导致通信死锁。"
+    }
+  ],
+  "graph_diff": {
+    "added_nodes": [
+      "N01",
+      "N02",
+      "N03",
+      "N04"
+    ],
+    "removed_nodes": [],
+    "added_edges": [
+      "N01->N02",
+      "N02->N03",
+      "N03->N04"
+    ],
+    "removed_edges": [],
+    "summary": "首次建立图谱：共识别 4 个节点、3 条有向连线。"
+  },
+  "bom_total_cny": 14.55,
+  "knowledge_cards": [
+    {
+      "card_id": "card_5a1d165365",
+      "notebook_id": "nb_stm32_uart_lab",
+      "commit_id": "cmt_6c6d0c0032",
+      "card_type": "pitfall",
+      "title": "中断共享变量修饰符 volatile",
+      "body": "ISR 与主循环共享的指针与数据头尾索引变量必须添加 volatile，防止编译器过度优化寄存器缓存而死循环。",
+      "linked_node_id": "N03",
+      "mastery_level": 0,
+      "tags": [],
+      "created_at": "2026-12-01T14:14:46.268786+00:00"
+    },
+    {
+      "card_id": "card_d2e454d5cd",
+      "notebook_id": "nb_stm32_uart_lab",
+      "commit_id": "cmt_6c6d0c0032",
+      "card_type": "pitfall",
+      "title": "串口中断中严禁执行耗时操作",
+      "body": "在 ISR 中禁止调用复杂解码、延时或阻塞函数，否则极易导致下个字符未读取引发 ORE (Overrun Error) 溢出硬件错误。",
+      "linked_node_id": "N02",
+      "mastery_level": 0,
+      "tags": [],
+      "created_at": "2026-12-01T14:14:46.268786+00:00"
+    }
+  ]
+}
