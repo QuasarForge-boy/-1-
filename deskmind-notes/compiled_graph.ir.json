@@ -1,197 +1,150 @@
 {
-  "profile_id": "embedded_v2",
-  "notebook_id": "nb_stm32_uart_lab",
-  "commit_id": "cmt_6c6d0c0032",
+  "profile_id": "engineering_graph_v1",
+  "notebook_id": "nb_deskmind_pipeline",
   "graph": {
     "nodes": [
       {
+        "id": "A01",
+        "code": "EDGE-CV",
         "x": 60,
-        "unit_price": 0.05,
-        "id": "N01",
-        "qty": 1,
-        "desc": "接收来自上位机或传感器的异步串口信号",
-        "dim_mm": [
-          2.5,
-          0.5,
-          0.2
-        ],
-        "code": "HW-PIN",
+        "y": 140,
+        "status": "ok",
+        "title": "5MP Laplacian Gate",
+        "desc": "微雪 5MP USB + ArUco 拉正 + 形态学除法去阴影",
+        "meta": "2592x1944 | 92% FLT",
         "lineRange": [
           1,
-          5
+          6
         ],
-        "title": "UART RX 引脚 (PA3)",
-        "y": 140,
-        "status": "ok",
-        "meta": "115200 8N1"
+        "dim_mm": [
+          38,
+          38,
+          24
+        ],
+        "unit_price": 89,
+        "qty": 1
       },
       {
-        "x": 240,
-        "unit_price": 14.5,
-        "id": "N02",
-        "qty": 1,
-        "desc": "硬件触发 RXNE 中断并极速入队防丢包",
-        "dim_mm": [
-          10,
-          10,
-          1.4
-        ],
-        "code": "MCU-ISR",
+        "id": "A02",
+        "code": "CLOUD-IR",
+        "x": 360,
+        "y": 80,
+        "status": "ok",
+        "title": "Gemini 3.8 JSON IR",
+        "desc": "Cloud Run 东京节点低延迟输出紧凑图谱 IR",
+        "meta": "TOKYO | 1.5KB IR",
         "lineRange": [
-          6,
-          16
+          8,
+          11
         ],
-        "title": "USART2 中断处理函数",
-        "y": 140,
-        "status": "ok",
-        "meta": "IRQ#38 Priority:1"
+        "dim_mm": [
+          45,
+          25,
+          8
+        ],
+        "unit_price": 0.02,
+        "qty": 100
       },
       {
-        "x": 420,
-        "unit_price": 0,
-        "id": "N03",
-        "qty": 1,
-        "desc": "单写单读内存环形缓冲，隔离中断与主线程",
-        "dim_mm": [
-          0,
-          0,
-          0
-        ],
-        "code": "SW-BUF",
+        "id": "A03",
+        "code": "DB-SYNC",
+        "x": 360,
+        "y": 240,
+        "status": "ok",
+        "title": "Firestore 5-Table DB",
+        "desc": "持久化用户、笔记本、识图方案与 Paper Git",
+        "meta": "GCS + FIRESTORE",
         "lineRange": [
-          4,
-          5
+          13,
+          15
         ],
-        "title": "无锁环形队列",
-        "y": 140,
-        "status": "ok",
-        "meta": "Size: 128B RAM"
+        "dim_mm": [
+          45,
+          25,
+          8
+        ],
+        "unit_price": 0,
+        "qty": 1
       },
       {
-        "x": 600,
-        "unit_price": 0,
-        "id": "N04",
-        "qty": 1,
-        "desc": "状态机解析数据帧，校验并分发执行",
-        "dim_mm": [
-          0,
-          0,
-          0
-        ],
-        "code": "SW-TASK",
+        "id": "A04",
+        "code": "IDE-LINT",
+        "x": 660,
+        "y": 140,
+        "status": "ok",
+        "title": "Static Analyzer & IDE",
+        "desc": "纯 Python 环路/规则静态校验 + CAD 网格双屏联动",
+        "meta": "DETERMINISTIC",
         "lineRange": [
           17,
-          23
+          19
         ],
-        "title": "主循环帧解析器",
-        "y": 140,
-        "status": "ok",
-        "meta": "Polling FSM"
+        "dim_mm": [
+          60,
+          40,
+          12
+        ],
+        "unit_price": 35,
+        "qty": 1
       }
     ],
     "edges": [
       {
-        "label": "RXNE中断",
-        "to": "N02",
-        "fault": false,
-        "from": "N01"
+        "from": "A01",
+        "to": "A02",
+        "label": "DELTA_PATCH",
+        "fault": false
       },
       {
-        "label": "Push",
-        "to": "N03",
-        "fault": false,
-        "from": "N02"
+        "from": "A02",
+        "to": "A03",
+        "label": "PAPER_GIT",
+        "fault": false
       },
       {
-        "label": "Pop",
-        "to": "N04",
-        "fault": false,
-        "from": "N03"
+        "from": "A02",
+        "to": "A04",
+        "label": "WS_SYNC",
+        "fault": false
       }
     ],
     "simulation_steps": [
-      "N01",
-      "N02",
-      "N03",
-      "N04"
+      "A01",
+      "A02",
+      "A03",
+      "A04"
     ]
   },
-  "code_filename": "uart_isr_pipeline.c",
+  "code_filename": "ir_compiler_stage.py",
   "code_lines": [
-    "#include \"stm32f4xx_hal.h\"",
-    "#define RX_BUF_SIZE 128",
-    "volatile uint8_t rx_byte;",
-    "uint8_t ring_buffer[RX_BUF_SIZE];",
-    "volatile uint16_t head = 0, tail = 0;",
-    "void USART2_IRQHandler(void) {",
-    "    if (__HAL_UART_GET_FLAG(&huart2, UART_FLAG_RXNE)) {",
-    "        rx_byte = (uint8_t)(USART2->DR & 0xFF);",
-    "        uint16_t next = (head + 1) % RX_BUF_SIZE;",
-    "        if (next != tail) {",
-    "            ring_buffer[head] = rx_byte;",
-    "            head = next;",
-    "        }",
-    "        __HAL_UART_CLEAR_PEFLAG(&huart2);",
-    "    }",
-    "}",
-    "void Process_Frame(void) {",
-    "    while (tail != head) {",
-    "        uint8_t data = ring_buffer[tail];",
-    "        tail = (tail + 1) % RX_BUF_SIZE;",
-    "        Parse_Protocol_Byte(data);",
-    "    }",
-    "}"
+    "# [A01] 端侧 5MP 拉普拉斯清晰度门控与去阴影",
+    "def edge_quality_gate(frame_5mp):",
+    "    sharpness = cv2.Laplacian(gray, cv2.CV_64F).var()",
+    "    if sharpness < 85.0:",
+    "        return None  # 自动拦截手抖失焦帧",
+    "    return remove_shadows_and_enhance(frame_5mp)",
+    "",
+    "# [A02] 云端低延迟 JSON IR 编译 (Cloud Run)",
+    "async def compile_to_ir(patch_png, profile):",
+    "    ir = await gemini.generate_json(patch_png, profile.schema)",
+    "    return GraphIR(**ir)",
+    "",
+    "# [A03] 写入 5 表专属数据库 (paper_commits & cards)",
+    "repo.save_commit(notebook_id, profile_id, ir)",
+    "repo.extract_knowledge_cards(ir)",
+    "",
+    "# [A04] 中端确定性图论静态检查器",
+    "diagnostics = analyze_graph_ir(ir, profile_id)",
+    "return {\"ir\": ir, \"diagnostics\": diagnostics}"
   ],
-  "diagnostics": [
-    {
-      "node_id": "N04",
-      "line": 17,
-      "code": "RULE_MISSING_TIMEOUT",
-      "severity": "WARN",
-      "message": "节点 N04（主循环帧解析器）涉及串口/协议帧解析，但代码未检测到 timeout 或 watchdog 保护，建议增加状态机超时复位以防止半帧噪声导致通信死锁。"
-    }
-  ],
+  "diagnostics": [],
   "graph_diff": {
-    "added_nodes": [
-      "N01",
-      "N02",
-      "N03",
-      "N04"
-    ],
+    "added_nodes": [],
     "removed_nodes": [],
-    "added_edges": [
-      "N01->N02",
-      "N02->N03",
-      "N03->N04"
-    ],
+    "added_edges": [],
     "removed_edges": [],
-    "summary": "首次建立图谱：共识别 4 个节点、3 条有向连线。"
+    "summary": ""
   },
-  "bom_total_cny": 14.55,
-  "knowledge_cards": [
-    {
-      "card_id": "card_5a1d165365",
-      "notebook_id": "nb_stm32_uart_lab",
-      "commit_id": "cmt_6c6d0c0032",
-      "card_type": "pitfall",
-      "title": "中断共享变量修饰符 volatile",
-      "body": "ISR 与主循环共享的指针与数据头尾索引变量必须添加 volatile，防止编译器过度优化寄存器缓存而死循环。",
-      "linked_node_id": "N03",
-      "mastery_level": 0,
-      "tags": [],
-      "created_at": "2026-12-01T14:14:46.268786+00:00"
-    },
-    {
-      "card_id": "card_d2e454d5cd",
-      "notebook_id": "nb_stm32_uart_lab",
-      "commit_id": "cmt_6c6d0c0032",
-      "card_type": "pitfall",
-      "title": "串口中断中严禁执行耗时操作",
-      "body": "在 ISR 中禁止调用复杂解码、延时或阻塞函数，否则极易导致下个字符未读取引发 ORE (Overrun Error) 溢出硬件错误。",
-      "linked_node_id": "N02",
-      "mastery_level": 0,
-      "tags": [],
-      "created_at": "2026-12-01T14:14:46.268786+00:00"
-    }
-  ]
+  "bom_total_cny": 126,
+  "knowledge_cards": []
 }
