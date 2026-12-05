@@ -1,5 +1,0 @@
-ID,Module,Length_mm,Width_mm,Height_mm,UnitPrice_CNY,Qty,Subtotal_CNY
-"A01","5MP Laplacian Gate",38,38,24,89.00,1,89.00
-"A02","Gemini 3.8 JSON IR",45,25,8,0.02,100,2.00
-"A03","Firestore 5-Table DB",45,25,8,0.00,1,0.00
-"A04","Static Analyzer & IDE",60,40,12,35.00,1,35.00
